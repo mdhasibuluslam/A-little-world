@@ -1,0 +1,8 @@
+{
+  "name": "A Little World Made Just for You",
+  "description": "A cinematic romantic New Year 2027 digital experience with original video hero, interactive eye reveal, heart-framed memories carousel, star constellation, timeline, animated love letter, heartbeat surprise, 3D gift box, and midnight fireworks.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
