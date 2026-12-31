@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Howl } from 'howler';
 
 export interface MusicControllerState {
   isPlaying: boolean;
@@ -17,114 +16,145 @@ export interface MusicControllerState {
 const TARGET_VOLUME = 0.55;
 
 export function useBackgroundMusic(audioSrc: string | null): MusicControllerState {
-  const howlRef = useRef<Howl | null>(null);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const fadeIntervalRef = useRef<number | null>(null);
+  const playGenerationRef = useRef(0);
+  const wantedPlayRef = useRef(false);
+  const isMutedRef = useRef(false);
   const [isPlaying, setIsPlaying] = useState(false);
   const [isMuted, setIsMuted] = useState(false);
   const [isLoaded, setIsLoaded] = useState(false);
   const [hasError, setHasError] = useState(false);
   const [hasUserInteracted, setHasUserInteracted] = useState(false);
-  const wantedPlayRef = useRef(false);
+
+  const stopFade = useCallback(() => {
+    if (fadeIntervalRef.current !== null) {
+      window.clearInterval(fadeIntervalRef.current);
+      fadeIntervalRef.current = null;
+    }
+  }, []);
+
+  const fadeVolume = useCallback((audio: HTMLAudioElement, targetVolume: number, duration: number) => {
+    stopFade();
+    const startVolume = audio.volume;
+    const startTime = performance.now();
+
+    fadeIntervalRef.current = window.setInterval(() => {
+      if (audioRef.current !== audio) {
+        stopFade();
+        return;
+      }
+
+      const progress = Math.min((performance.now() - startTime) / duration, 1);
+      audio.volume = startVolume + (targetVolume - startVolume) * progress;
+
+      if (progress === 1) {
+        stopFade();
+      }
+    }, 50);
+  }, [stopFade]);
 
   useEffect(() => {
-    // Tear down any previous track cleanly
-    if (howlRef.current) {
-      howlRef.current.unload();
-      howlRef.current = null;
-    }
-
+    stopFade();
     setIsLoaded(false);
     setHasError(false);
+    setIsPlaying(false);
 
     if (!audioSrc) {
-      setIsPlaying(false);
+      audioRef.current = null;
       setHasError(true);
       return;
     }
 
-    const isBlob = audioSrc.startsWith('blob:');
-    const extension = audioSrc.split(/[?#]/, 1)[0].split('.').pop()?.toLowerCase();
-    const format = extension === 'm4a' ? 'mp4' : extension || 'mp3';
-    const sound = new Howl({
-      src: [audioSrc],
-      format: isBlob ? ['mp3', 'wav', 'ogg', 'm4a', 'mp4', 'aac', 'webm'] : [format, 'mp4', 'm4a', 'aac'],
-      loop: true,
-      volume: 0,
-      html5: false,
-      preload: true,
-      onload: () => {
-        setIsLoaded(true);
-        setHasError(false);
-        if (wantedPlayRef.current && !sound.playing()) {
-          sound.play();
-          sound.fade(0, TARGET_VOLUME, 1800);
-        }
-      },
-      onplay: () => {
-        setIsPlaying(true);
-      },
-      onpause: () => {
-        setIsPlaying(false);
-      },
-      onstop: () => {
-        setIsPlaying(false);
-      },
-      onloaderror: () => {
-        setIsLoaded(false);
-        setIsPlaying(false);
-        setHasError(true);
-      },
-      onplayerror: () => {
-        setIsPlaying(false);
-        if (wantedPlayRef.current) {
-          sound.once('unlock', () => {
-            if (wantedPlayRef.current && !sound.playing()) {
-              sound.play();
-            }
-          });
-        }
-      },
-    });
+    const audio = new Audio();
+    audio.preload = 'auto';
+    audio.loop = true;
+    audio.volume = 0;
+    audio.muted = isMutedRef.current;
+    audio.src = audioSrc;
+    audioRef.current = audio;
 
-    howlRef.current = sound;
+    const handleCanPlay = () => {
+      setIsLoaded(true);
+      setHasError(false);
+    };
+    const handlePlay = () => setIsPlaying(true);
+    const handlePause = () => setIsPlaying(false);
+    const handleError = () => {
+      setIsLoaded(false);
+      setIsPlaying(false);
+      setHasError(true);
+      console.error('Unable to load background music.', audio.error);
+    };
+
+    audio.addEventListener('canplay', handleCanPlay);
+    audio.addEventListener('play', handlePlay);
+    audio.addEventListener('pause', handlePause);
+    audio.addEventListener('error', handleError);
+    audio.load();
 
     return () => {
-      sound.unload();
-      howlRef.current = null;
+      stopFade();
+      audio.pause();
+      audio.removeEventListener('canplay', handleCanPlay);
+      audio.removeEventListener('play', handlePlay);
+      audio.removeEventListener('pause', handlePause);
+      audio.removeEventListener('error', handleError);
+      audio.removeAttribute('src');
+      audio.load();
+      if (audioRef.current === audio) {
+        audioRef.current = null;
+      }
     };
-  }, [audioSrc]);
+  }, [audioSrc, stopFade]);
 
   const play = useCallback(() => {
     setHasUserInteracted(true);
     wantedPlayRef.current = true;
-    const sound = howlRef.current;
-    if (!sound) return;
+    const audio = audioRef.current;
+    if (!audio || !audio.paused) return;
 
-    if (!sound.playing()) {
-      sound.volume(0);
-      sound.play();
-      sound.fade(0, isMuted ? 0 : TARGET_VOLUME, 1800);
-    }
-  }, [isMuted]);
+    const playGeneration = ++playGenerationRef.current;
+    audio.volume = 0;
+    void audio.play().then(() => {
+      if (
+        playGenerationRef.current === playGeneration
+        && wantedPlayRef.current
+        && audioRef.current === audio
+      ) {
+        fadeVolume(audio, isMutedRef.current ? 0 : TARGET_VOLUME, 1800);
+      }
+    }).catch((error: unknown) => {
+      if (
+        playGenerationRef.current === playGeneration
+        && wantedPlayRef.current
+        && audioRef.current === audio
+      ) {
+        setIsPlaying(false);
+        console.error('Unable to start background music.', error);
+      }
+    });
+  }, [fadeVolume]);
 
   const pause = useCallback(() => {
     wantedPlayRef.current = false;
-    const sound = howlRef.current;
-    if (!sound || !sound.playing()) return;
+    playGenerationRef.current += 1;
+    const audio = audioRef.current;
+    if (!audio || audio.paused) return;
 
-    const currentVol = sound.volume();
-    sound.fade(currentVol, 0, 500);
+    fadeVolume(audio, 0, 500);
     window.setTimeout(() => {
-      if (!wantedPlayRef.current && howlRef.current === sound) {
-        sound.pause();
+      if (!wantedPlayRef.current && audioRef.current === audio) {
+        audio.pause();
       }
     }, 520);
-  }, []);
+  }, [fadeVolume]);
 
   const fadeOut = useCallback(() => {
-    const sound = howlRef.current;
-    if (!sound || !sound.playing()) return;
-    sound.fade(sound.volume(), 0, 1200);
-  }, []);
+    const audio = audioRef.current;
+    if (!audio || audio.paused) return;
+    fadeVolume(audio, 0, 1200);
+  }, [fadeVolume]);
 
   const togglePlay = useCallback(() => {
     if (isPlaying) {
@@ -136,15 +166,16 @@ export function useBackgroundMusic(audioSrc: string | null): MusicControllerStat
 
   const toggleMute = useCallback(() => {
     const nextMuted = !isMuted;
+    isMutedRef.current = nextMuted;
     setIsMuted(nextMuted);
-    const sound = howlRef.current;
-    if (sound) {
-      sound.mute(nextMuted);
-      if (!nextMuted && sound.playing() && sound.volume() === 0) {
-        sound.fade(0, TARGET_VOLUME, 450);
+    const audio = audioRef.current;
+    if (audio) {
+      audio.muted = nextMuted;
+      if (!nextMuted && !audio.paused && audio.volume === 0) {
+        fadeVolume(audio, TARGET_VOLUME, 450);
       }
     }
-  }, [isMuted]);
+  }, [fadeVolume, isMuted]);
 
   return {
     isPlaying,
