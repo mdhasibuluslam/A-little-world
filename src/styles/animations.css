@@ -1302,3 +1302,303 @@
     scroll-behavior: auto;
   }
 }
+
+/* Final celebration decoration field */
+.celebration-section {
+  isolation: isolate;
+  background:
+    radial-gradient(circle at 50% 43%, rgba(255, 107, 157, 0.14), transparent 24%),
+    radial-gradient(circle at 50% 100%, rgba(245, 213, 139, 0.10), transparent 32%);
+}
+
+.celebration-ornaments {
+  position: absolute;
+  z-index: 3;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.celebration-aurora {
+  position: absolute;
+  width: 44vw;
+  height: 44vw;
+  max-width: 620px;
+  max-height: 620px;
+  border-radius: 50%;
+  filter: blur(55px);
+  opacity: 0.11;
+  animation: celebrationAurora 8s ease-in-out infinite alternate;
+}
+
+.celebration-aurora-left {
+  left: -22vw;
+  top: 22%;
+  background: #FF6B9D;
+}
+
+.celebration-aurora-right {
+  right: -22vw;
+  bottom: 8%;
+  background: #F5D58B;
+  animation-delay: -4s;
+}
+
+.celebration-corner {
+  position: absolute;
+  width: 150px;
+  height: 150px;
+  opacity: 0.58;
+}
+
+.celebration-corner::before,
+.celebration-corner::after {
+  content: "";
+  position: absolute;
+  border: 1px solid rgba(245, 213, 139, 0.5);
+  border-radius: 999px;
+}
+
+.celebration-corner::before {
+  inset: 18px;
+}
+
+.celebration-corner::after {
+  inset: 32px;
+  border-color: rgba(255, 107, 157, 0.38);
+}
+
+.celebration-corner span {
+  position: absolute;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #FBE9B7;
+  box-shadow: 0 0 14px rgba(245, 213, 139, 0.85);
+}
+
+.celebration-corner-tl { left: 18px; top: 18px; }
+.celebration-corner-tr { right: 18px; top: 18px; transform: rotate(90deg); }
+.celebration-corner-br { right: 18px; bottom: 18px; transform: rotate(180deg); }
+.celebration-corner-bl { left: 18px; bottom: 18px; transform: rotate(270deg); }
+.celebration-corner-tl span:nth-child(1),
+.celebration-corner-tr span:nth-child(1),
+.celebration-corner-bl span:nth-child(1),
+.celebration-corner-br span:nth-child(1) { left: 18px; top: 18px; }
+.celebration-corner-tl span:nth-child(2),
+.celebration-corner-tr span:nth-child(2),
+.celebration-corner-bl span:nth-child(2),
+.celebration-corner-br span:nth-child(2) { left: 45px; top: 16px; }
+.celebration-corner-tl span:nth-child(3),
+.celebration-corner-tr span:nth-child(3),
+.celebration-corner-bl span:nth-child(3),
+.celebration-corner-br span:nth-child(3) { left: 16px; top: 45px; }
+
+.celebration-star {
+  position: absolute;
+  left: calc(var(--star-x) * 1%);
+  top: calc(var(--star-y) * 1%);
+  width: calc(var(--star-size) * 1px);
+  height: calc(var(--star-size) * 1px);
+  border-radius: 50%;
+  background: #FFF5F0;
+  box-shadow:
+    0 0 6px #FFF5F0,
+    0 0 14px rgba(245, 213, 139, 0.9);
+  animation: celebrationTwinkle 2.8s ease-in-out infinite;
+  animation-delay: calc(var(--star-delay) * -1s);
+}
+
+.celebration-star:nth-child(4n) {
+  background: #F5D58B;
+}
+
+.celebration-star:nth-child(5n) {
+  clip-path: polygon(50% 0, 61% 38%, 100% 50%, 61% 62%, 50% 100%, 39% 62%, 0 50%, 39% 38%);
+  border-radius: 0;
+  transform: scale(1.5);
+}
+
+.celebration-confetti {
+  position: absolute;
+  z-index: 2;
+  left: calc(var(--confetti-x) * 1%);
+  top: -20px;
+  width: 5px;
+  height: 12px;
+  border-radius: 999px;
+  opacity: 0;
+  animation: celebrationConfetti var(--confetti-duration) linear infinite;
+  animation-delay: var(--confetti-delay);
+}
+
+.celebration-confetti-0 { background: #F5D58B; }
+.celebration-confetti-1 { background: #FF6B9D; }
+.celebration-confetti-2 { background: #FFA8C5; }
+.celebration-confetti-3 { background: #FFF5F0; }
+
+.celebration-floating-love {
+  position: absolute;
+  left: calc(var(--love-x) * 1%);
+  bottom: -50px;
+  color: rgba(255, 168, 197, 0.48);
+  font-family: Georgia, serif;
+  font-size: clamp(13px, 1.4vw, 22px);
+  text-shadow: 0 0 16px rgba(255, 107, 157, 0.5);
+  animation: celebrationLoveFloat var(--love-duration) ease-in infinite;
+  animation-delay: calc(var(--love-delay) * -1s);
+}
+
+.celebration-content {
+  width: min(100%, 820px);
+  padding: clamp(28px, 5vw, 58px) clamp(18px, 6vw, 72px);
+  border: 1px solid rgba(245, 213, 139, 0.10);
+  border-radius: 38px;
+  background:
+    radial-gradient(circle at 50% 16%, rgba(255, 255, 255, 0.035), transparent 26%),
+    linear-gradient(145deg, rgba(8, 11, 26, 0.18), rgba(49, 13, 37, 0.12));
+  box-shadow:
+    inset 0 0 50px rgba(245, 213, 139, 0.025),
+    0 30px 90px rgba(8, 11, 26, 0.24);
+  backdrop-filter: blur(2px);
+  -webkit-backdrop-filter: blur(2px);
+}
+
+.celebration-kicker {
+  position: relative;
+  padding-inline: 58px;
+  text-transform: uppercase;
+}
+
+.celebration-kicker::before,
+.celebration-kicker::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  width: 42px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(245, 213, 139, 0.72));
+}
+
+.celebration-kicker::before { right: 100%; }
+.celebration-kicker::after { left: 100%; transform: rotate(180deg); }
+
+.celebration-year-wrap {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  min-width: min(78vw, 520px);
+  min-height: 180px;
+}
+
+.celebration-year-ring {
+  position: absolute;
+  width: 310px;
+  height: 310px;
+  border: 1px solid rgba(245, 213, 139, 0.16);
+  border-radius: 50%;
+  animation: celebrationRing 9s linear infinite;
+}
+
+.celebration-year-ring::before,
+.celebration-year-ring::after {
+  content: "";
+  position: absolute;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #FBE9B7;
+  box-shadow: 0 0 16px #FF6B9D;
+}
+
+.celebration-year-ring::before { top: 12%; left: 16%; }
+.celebration-year-ring::after { right: 9%; bottom: 22%; background: #FF6B9D; }
+
+.celebration-year-ring-two {
+  width: 245px;
+  height: 245px;
+  border-style: dashed;
+  border-color: rgba(255, 107, 157, 0.24);
+  animation-direction: reverse;
+  animation-duration: 14s;
+}
+
+@keyframes celebrationAurora {
+  from { transform: translate3d(-2%, -1%, 0) scale(0.9); }
+  to { transform: translate3d(4%, 3%, 0) scale(1.12); }
+}
+
+@keyframes celebrationTwinkle {
+  0%, 100% { opacity: 0.25; transform: scale(0.55); }
+  50% { opacity: 1; transform: scale(1.35); }
+}
+
+@keyframes celebrationConfetti {
+  0% { opacity: 0; transform: translate3d(0, -20px, 0) rotate(0deg); }
+  12% { opacity: 0.9; }
+  100% { opacity: 0; transform: translate3d(var(--confetti-drift), 110vh, 0) rotate(720deg); }
+}
+
+@keyframes celebrationLoveFloat {
+  0% { opacity: 0; transform: translate3d(0, 20px, 0) scale(0.75) rotate(-8deg); }
+  15% { opacity: 0.7; }
+  70% { opacity: 0.38; }
+  100% { opacity: 0; transform: translate3d(18px, -105vh, 0) scale(1.18) rotate(12deg); }
+}
+
+@keyframes celebrationRing {
+  to { transform: rotate(360deg); }
+}
+
+@media (max-width: 640px) {
+  .celebration-content {
+    border-radius: 26px;
+  }
+
+  .celebration-corner {
+    width: 96px;
+    height: 96px;
+  }
+
+  .celebration-corner-tl { left: 5px; top: 5px; }
+  .celebration-corner-tr { right: 5px; top: 5px; }
+  .celebration-corner-br { right: 5px; bottom: 5px; }
+  .celebration-corner-bl { left: 5px; bottom: 5px; }
+
+  .celebration-kicker {
+    padding-inline: 38px;
+  }
+
+  .celebration-kicker::before,
+  .celebration-kicker::after {
+    width: 28px;
+  }
+
+  .celebration-year-wrap {
+    min-height: 145px;
+  }
+
+  .celebration-year-ring {
+    width: 230px;
+    height: 230px;
+  }
+
+  .celebration-year-ring-two {
+    width: 195px;
+    height: 195px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .celebration-aurora,
+  .celebration-star,
+  .celebration-confetti,
+  .celebration-floating-love,
+  .celebration-year-ring {
+    animation: none !important;
+  }
+
+  .celebration-confetti {
+    top: 10%;
+  }
+}

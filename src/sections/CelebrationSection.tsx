@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef, type CSSProperties } from 'react';
 import { Sparkles } from 'lucide-react';
 import { AnimatedHeart } from '../components/AnimatedHeart';
 import { ParticleBackground } from '../components/ParticleBackground';
@@ -221,8 +221,66 @@ export function CelebrationSection() {
     <section
       ref={viewRef}
       id="celebration-section"
-      className="section-shell viewport-full relative flex flex-col items-center justify-center overflow-hidden bg-gradient-to-b from-[#080B1A] via-[#1B091D] to-[#080B1A] px-6 py-28 text-center"
+      className="celebration-section section-shell viewport-full relative flex flex-col items-center justify-center overflow-hidden bg-gradient-to-b from-[#080B1A] via-[#1B091D] to-[#080B1A] px-6 py-28 text-center"
     >
+      <div aria-hidden="true" className="celebration-ornaments">
+        <div className="celebration-aurora celebration-aurora-left" />
+        <div className="celebration-aurora celebration-aurora-right" />
+
+        <div className="celebration-corner celebration-corner-tl">
+          <span /><span /><span />
+        </div>
+        <div className="celebration-corner celebration-corner-tr">
+          <span /><span /><span />
+        </div>
+        <div className="celebration-corner celebration-corner-bl">
+          <span /><span /><span />
+        </div>
+        <div className="celebration-corner celebration-corner-br">
+          <span /><span /><span />
+        </div>
+
+        {Array.from({ length: 28 }, (_, index) => (
+          <span
+            key={`celebration-star-${index}`}
+            className="celebration-star"
+            style={{
+              '--star-x': (index * 37 + 7) % 100,
+              '--star-y': (index * 53 + 11) % 86,
+              '--star-delay': (index % 9) * 0.31,
+              '--star-size': 3 + (index % 5),
+            } as CSSProperties}
+          />
+        ))}
+
+        {Array.from({ length: 22 }, (_, index) => (
+          <span
+            key={`celebration-confetti-${index}`}
+            className={`celebration-confetti celebration-confetti-${index % 4}`}
+            style={{
+              '--confetti-x': (index * 41 + 9) % 100,
+              '--confetti-delay': (index % 11) * -0.48,
+              '--confetti-drift': (index % 2 === 0 ? 1 : -1) * (24 + (index % 5) * 9),
+              '--confetti-duration': 6.5 + (index % 7) * 0.55,
+            } as CSSProperties}
+          />
+        ))}
+
+        {['♡', '♥', '✦', '♡', '♥', '✦', '♡', '♥'].map((symbol, index) => (
+          <span
+            key={`floating-love-${index}`}
+            className="celebration-floating-love"
+            style={{
+              '--love-x': (index * 27 + 8) % 96,
+              '--love-delay': index * 0.72,
+              '--love-duration': 7.5 + (index % 4) * 1.1,
+            } as CSSProperties}
+          >
+            {symbol}
+          </span>
+        ))}
+      </div>
+
       {/* Subtle golden glow along horizon */}
       <div
         aria-hidden="true"
@@ -243,19 +301,20 @@ export function CelebrationSection() {
         className="pointer-events-none absolute inset-0 z-10 h-full w-full"
       />
 
-      <div className="relative z-20 mx-auto flex max-w-4xl flex-col items-center">
+      <div className="celebration-content relative z-20 mx-auto flex max-w-4xl flex-col items-center">
         <p
           data-celebration-item
-          className="text-xs font-medium tracking-[0.28em] text-[#F5D58B]/90"
+          className="celebration-kicker text-xs font-medium tracking-[0.28em] text-[#F5D58B]/90"
         >
           Forever &amp; Always
         </p>
 
-        <div
-          data-celebration-item
-          className="font-display text-gold-shimmer animate-gold-shimmer mt-5 text-7xl font-semibold tracking-tight sm:text-8xl md:text-[7.5rem] leading-none"
-        >
-          2027
+        <div data-celebration-item className="celebration-year-wrap mt-5">
+          <span aria-hidden="true" className="celebration-year-ring" />
+          <span aria-hidden="true" className="celebration-year-ring celebration-year-ring-two" />
+          <div className="font-display text-gold-shimmer animate-gold-shimmer text-7xl font-semibold tracking-tight sm:text-8xl md:text-[7.5rem] leading-none">
+            2027
+          </div>
         </div>
 
         <h2
