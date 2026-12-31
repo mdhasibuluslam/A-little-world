@@ -13,10 +13,9 @@
 .hero{position:absolute;top:25px;left:50%;transform:translateX(-50%);width:92%;text-align:center;text-shadow:0 0 22px #ffb84d}
 .hero h1{margin:0;font-size:clamp(1.6rem,5vw,3rem);background:linear-gradient(#fff8e8,#ffd98a,#ff9b42);color:transparent;background-clip:text}
 .hero p{margin:7px 0;color:#f7dfc5;font-size:clamp(.8rem,2vw,1rem)}
-.controls{position:absolute;bottom:20px;left:50%;transform:translateX(-50%);display:flex;gap:8px;flex-wrap:wrap;justify-content:center;width:95%;pointer-events:auto}
 button{border:1px solid rgba(255,217,138,.4);background:rgba(14,10,24,.78);color:#ffebd0;border-radius:999px;padding:10px 15px;font:inherit;cursor:pointer;backdrop-filter:blur(8px)}
 button:hover{background:rgba(255,180,90,.2)}
-.hint{position:absolute;bottom:78px;left:0;width:100%;text-align:center;color:#ffe8c5aa;font-size:.78rem;pointer-events:none}
+.hint{position:absolute;bottom:22px;left:0;width:100%;text-align:center;color:#ffe8c5aa;font-size:.78rem;pointer-events:none}
 #memory-modal{position:fixed;inset:0;z-index:5;background:rgba(0,0,0,.76);display:none;align-items:center;justify-content:center;padding:20px;backdrop-filter:blur(8px)}
 #memory-modal.show{display:flex}
 .modal-card{position:relative;width:min(420px,100%);max-height:calc(100svh - 36px);overflow:auto;padding:24px;border-radius:28px;text-align:center;background:radial-gradient(ellipse at 50% 0%,rgba(255,184,77,.18),transparent 48%),linear-gradient(150deg,#211327,#090711);border:1px solid #ffd98a88;box-shadow:0 24px 90px #000,0 0 42px #ff8bc233;animation:memoryCardIn .55s cubic-bezier(.2,.8,.2,1) both}
@@ -36,7 +35,7 @@ button:hover{background:rgba(255,180,90,.2)}
 @keyframes photoFrameGlow{from{box-shadow:0 16px 42px #0009,0 0 18px #ff8bc222}to{box-shadow:0 18px 48px #000b,0 0 34px #ff8bc255}}
 @keyframes photoSheen{0%,55%{left:-55%}85%,100%{left:130%}}
 @media(prefers-reduced-motion:reduce){.modal-card,.memory-photo-frame,.memory-photo-sheen{animation:none}}
-@media(max-width:520px){.controls{bottom:12px}.hint{bottom:72px}button{padding:9px 12px;font-size:.82rem}.modal-card{padding:20px}.memory-photo-frame{height:min(44svh,260px)}}
+@media(max-width:520px){.hint{bottom:18px}button{padding:9px 12px;font-size:.82rem}.modal-card{padding:20px}.memory-photo-frame{height:min(44svh,260px)}}
 </style>
 </head>
 <body>
@@ -44,10 +43,6 @@ button:hover{background:rgba(255,180,90,.2)}
 <div id="galaxy-ui">
   <header class="hero"><h1>Happy New Year 2027</h1><p>Every moment with you is my greatest gift.</p></header>
   <div class="hint">Drag to explore · Scroll or pinch to zoom · Tap a glowing memory ✨</div>
-  <nav class="controls">
-    <button id="rotate-btn">🌀 Auto-rotate: On</button>
-    <button id="firework-btn">🎆 Launch fireworks</button>
-  </nav>
 </div>
 <div id="memory-modal" role="dialog" aria-modal="true">
   <div class="modal-card" aria-labelledby="modal-title" aria-describedby="modal-body">
@@ -69,7 +64,7 @@ button:hover{background:rgba(255,180,90,.2)}
 </div>
 <script>
 
-const state = { phase: 'galaxy', autoRotate: true, soundOn: false };
+const state = { phase: 'galaxy', soundOn: false };
 const galleryPhotos = (() => {
   const value = new URLSearchParams(window.location.search).get('gallery');
   if (!value) return [];
@@ -595,10 +590,6 @@ function playFireworkSound() {}
 
         const t = clock.getElapsedTime();
 
-        if (state.autoRotate && !camCtrl.dragging) {
-          camCtrl.targetTheta += 0.0022;
-        }
-
         // Smooth camera damping
         camCtrl.theta += (camCtrl.targetTheta - camCtrl.theta) * 0.08;
         camCtrl.phi += (camCtrl.targetPhi - camCtrl.phi) * 0.08;
@@ -662,11 +653,6 @@ function playFireworkSound() {}
       // ============================================================
       const heroMain = document.getElementById('hero-main');
 
-document.getElementById('rotate-btn').addEventListener('click', function(){
-  state.autoRotate = !state.autoRotate;
-  this.textContent = state.autoRotate ? '🌀 Auto-rotate: On' : '🌀 Auto-rotate: Off';
-});
-document.getElementById('firework-btn').addEventListener('click', function(){ spawnFirework(); });
 document.getElementById('previous-photo').addEventListener('click', function(){
   activePhotoIndex = (activePhotoIndex - 1 + galleryPhotos.length) % galleryPhotos.length;
   showGalleryPhoto();
