@@ -2,7 +2,6 @@ import { useCallback, useEffect, useState } from 'react';
 import { ASSET_PATHS } from './config/personalization';
 import { useBackgroundMusic } from './hooks/useBackgroundMusic';
 import { WelcomeScreen } from './components/WelcomeScreen';
-import { MusicController } from './components/MusicController';
 import { HeroSection } from './sections/HeroSection';
 import { EyeAnimationSection } from './sections/EyeAnimationSection';
 import { MemoriesGallery } from './sections/MemoriesGallery';
@@ -92,10 +91,6 @@ function RomanticExperience() {
         {/* Screen 11: Forever — New Year 2027 Celebration */}
         <CelebrationSection />
       </main>
-
-      {/* Persistent floating Howler.js background music controller */}
-      <MusicController music={music} visible={!showWelcome} />
-
     </div>
   );
 }
