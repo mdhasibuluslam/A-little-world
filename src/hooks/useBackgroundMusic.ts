@@ -46,10 +46,10 @@ export function useBackgroundMusic(audioSrc: string | null): MusicControllerStat
     const format = extension === 'm4a' ? 'mp4' : extension || 'mp3';
     const sound = new Howl({
       src: [audioSrc],
-      format: isBlob ? ['mp3', 'wav', 'ogg', 'm4a', 'webm'] : [format],
+      format: isBlob ? ['mp3', 'wav', 'ogg', 'm4a', 'mp4', 'aac', 'webm'] : [format, 'mp4', 'm4a', 'aac'],
       loop: true,
       volume: 0,
-      html5: true,
+      html5: false,
       preload: true,
       onload: () => {
         setIsLoaded(true);
@@ -75,6 +75,13 @@ export function useBackgroundMusic(audioSrc: string | null): MusicControllerStat
       },
       onplayerror: () => {
         setIsPlaying(false);
+        if (wantedPlayRef.current) {
+          sound.once('unlock', () => {
+            if (wantedPlayRef.current && !sound.playing()) {
+              sound.play();
+            }
+          });
+        }
       },
     });
 
