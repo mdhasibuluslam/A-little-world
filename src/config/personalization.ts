@@ -175,7 +175,7 @@ export const personalization: PersonalizationConfig = {
  * Place your original files inside these exact folders:
  * - Video hero:       public/assets/hero/hero-video.mp4
  * - Video poster:     public/assets/hero/poster.jpg
- * - Background music: public/assets/music/background-music.m4a
+ * - Background music: public/assets/music/background-music.mp3
  * - Eye photograph:   public/assets/gift/eye.jpg
  * - Surprise image:   public/assets/gift/surprise.jpg
  * - Gallery photos:   src/assets/gallery/*.{jpg,jpeg,png,webp} (auto-discovered)
@@ -183,7 +183,7 @@ export const personalization: PersonalizationConfig = {
 export const ASSET_PATHS = {
   heroVideo: '/assets/hero/hero-video.mp4',
   heroPoster: '/assets/hero/poster.jpg',
-  backgroundMusic: '/assets/music/background-music.m4a',
+  backgroundMusic: '/assets/music/background-music.mp3',
   eyeImage: '/assets/gift/eye.jpg',
   surpriseImage: '/assets/gift/surprise.jpg',
 } as const;
