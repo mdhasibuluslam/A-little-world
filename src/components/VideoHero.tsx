@@ -4,6 +4,7 @@ import { ParticleBackground } from './ParticleBackground';
 import { ASSET_PATHS, personalization } from '../config/personalization';
 import { useReducedMotion } from '../hooks/useReducedMotion';
 import { runHeroReveal } from '../animations/heroAnimations';
+import { ShapeFireworks } from './ShapeFireworks';
 
 interface VideoHeroProps {
   hasEntered: boolean;
@@ -236,6 +237,14 @@ export function VideoHero({ hasEntered }: VideoHeroProps) {
 
       {/* Floating particles, rose petals, mini hearts & golden sparkles */}
       <ParticleBackground mode="hero" density={44} className="z-10" />
+
+      {hasEntered && (
+        <ShapeFireworks
+          initialVolley={3}
+          steadyCount={3}
+          className="hero-shape-fireworks"
+        />
+      )}
 
       {/* Hero Typography anchored gracefully in the lower half so faces remain clearly visible */}
       <div className="relative z-20 mx-auto flex max-w-4xl flex-col items-center px-6 pt-24 pb-24 text-center sm:pb-28">

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, type CSSProperties } from 'react';
 import { Sparkles } from 'lucide-react';
 import { AnimatedHeart } from '../components/AnimatedHeart';
 import { ParticleBackground } from '../components/ParticleBackground';
+import { ShapeFireworks, type ShapeFireworksHandle } from '../components/ShapeFireworks';
 import { useIsInViewport } from '../hooks/useIsInViewport';
 import { useReducedMotion } from '../hooks/useReducedMotion';
 import { runCelebrationReveal } from '../animations/celebrationAnimations';
@@ -30,6 +31,7 @@ interface Shell {
 export function CelebrationSection() {
   const [viewRef, isVisible] = useIsInViewport<HTMLElement>('120px');
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const shapeFireworksRef = useRef<ShapeFireworksHandle | null>(null);
   const reducedMotion = useReducedMotion();
   const launchRef = useRef<((heart?: boolean) => void) | null>(null);
 
@@ -209,6 +211,7 @@ export function CelebrationSection() {
   }, [isVisible, reducedMotion]);
 
   const handleExtraFireworks = useCallback(() => {
+    shapeFireworksRef.current?.volley(12);
     if (!launchRef.current) return;
     launchRef.current(true);
     window.setTimeout(() => launchRef.current?.(false), 180);
@@ -293,6 +296,13 @@ export function CelebrationSection() {
 
       {/* Falling rose petals layer */}
       <ParticleBackground mode="petals" density={34} />
+
+      <ShapeFireworks
+        ref={shapeFireworksRef}
+        auto
+        initialVolley={12}
+        className="celebration-shape-fireworks"
+      />
 
       {/* Live golden & heart-shaped Canvas fireworks */}
       <canvas

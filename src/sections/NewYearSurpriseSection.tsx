@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { motion } from 'framer-motion';
 import { Rocket } from 'lucide-react';
 import { ParticleBackground } from '../components/ParticleBackground';
+import { ShapeFireworks, type ShapeFireworksHandle } from '../components/ShapeFireworks';
 import { useReducedMotion } from '../hooks/useReducedMotion';
 
 const SURPRISE_PHOTO = '/assets/new-year/surprise-photo.jpg';
@@ -12,6 +13,7 @@ export function NewYearSurpriseSection() {
   const [phase, setPhase] = useState<'ready' | 'launching' | 'revealed'>('ready');
   const [skyBurst, setSkyBurst] = useState(0);
   const timersRef = useRef<number[]>([]);
+  const fireworksRef = useRef<ShapeFireworksHandle | null>(null);
 
   useEffect(() => {
     return () => {
@@ -42,6 +44,14 @@ export function NewYearSurpriseSection() {
       <ParticleBackground mode="stars" density={48} />
 
       <div aria-hidden="true" className="surprise-sky-glow" />
+      {skyBurst > 0 && (
+        <ShapeFireworks
+          ref={fireworksRef}
+          triggerKey={skyBurst}
+          initialVolley={12}
+          className="surprise-shape-fireworks"
+        />
+      )}
       {skyBurst > 0 && (
         <div aria-hidden="true" key={`burst-${skyBurst}`} className="surprise-firework-field">
           {[0, 1, 2].map((burstIndex) => (

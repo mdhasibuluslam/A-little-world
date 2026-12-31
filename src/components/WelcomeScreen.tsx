@@ -4,6 +4,7 @@ import { AnimatedHeart } from './AnimatedHeart';
 import { runWelcomeEntrance, runWelcomeExit } from '../animations/welcomeAnimations';
 import { useReducedMotion } from '../hooks/useReducedMotion';
 import { personalization } from '../config/personalization';
+import { ShapeFireworks } from './ShapeFireworks';
 
 interface WelcomeScreenProps {
   onEnterStart: () => void;
@@ -149,6 +150,12 @@ export function WelcomeScreen({ onEnterStart, onEnterComplete }: WelcomeScreenPr
 
       {/* Drifting rose-pink & gold particle canvas */}
       <ParticleBackground mode="welcome" density={56} />
+
+      <ShapeFireworks
+        auto
+        initialVolley={3}
+        className="welcome-shape-fireworks"
+      />
 
       {/* Center burst canvas */}
       <canvas

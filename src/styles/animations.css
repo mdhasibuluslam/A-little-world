@@ -677,7 +677,218 @@
   animation: heroAmbientDrift 24s ease-in-out infinite;
 }
 
-/* Unique ambient card animations for the 3D gallery */
+/* Three-card 3D memory carousel */
+.memories-3d-section {
+  isolation: isolate;
+  background:
+    radial-gradient(ellipse at 50% 48%, rgba(42, 29, 107, 0.38), transparent 44%),
+    linear-gradient(180deg, #060814, #130C22 52%, #080B1A);
+}
+
+.memory-3d-stage {
+  position: relative;
+  z-index: 5;
+  width: 100%;
+  height: clamp(260px, 32vw, 400px);
+  perspective: 1100px;
+  perspective-origin: 50% 43%;
+  touch-action: pan-y;
+  cursor: grab;
+}
+
+.memory-3d-stage:active {
+  cursor: grabbing;
+}
+
+.memory-3d-world {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  pointer-events: none;
+}
+
+.memory-3d-card {
+  --card-width: min(48vw, 250px);
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: var(--card-width);
+  height: calc(var(--card-width) * 1.34);
+  margin: calc(var(--card-width) * -0.67) 0 0 calc(var(--card-width) * -0.5);
+  box-shadow: 0 0 36px -6px rgba(124, 108, 255, 0.72);
+  transform-style: preserve-3d;
+  transform-origin: center;
+  -webkit-box-reflect: below 12px linear-gradient(transparent 72%, rgba(0, 0, 0, 0.28));
+  pointer-events: auto;
+}
+
+.memory-3d-face {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  padding: 3px;
+  border: 0;
+  border-radius: 22px;
+  background: conic-gradient(from 0deg, #5EF2FF, #A66BFF, #FF5FB7, #FFD36E, #5EF2FF);
+  box-shadow: 0 0 36px -6px rgba(124, 108, 255, 0.68);
+  isolation: isolate;
+  cursor: pointer;
+  transform-style: preserve-3d;
+}
+
+.memory-3d-face::before {
+  content: "";
+  position: absolute;
+  z-index: 0;
+  inset: -50%;
+  background: conic-gradient(#5EF2FF, #A66BFF, #FF5FB7, #FFD36E, #5EF2FF);
+  animation: memoryBorderSpin 4s linear infinite;
+  pointer-events: none;
+}
+
+.memory-3d-pic {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border-radius: 19px;
+  background: #111842;
+  perspective: 700px;
+}
+
+.memory-3d-slice {
+  position: relative;
+  flex: 1;
+  overflow: hidden;
+}
+
+.memory-3d-slice img,
+.memory-3d-slice > .memory-3d-fallback {
+  position: absolute;
+  top: 0;
+  width: 600%;
+  max-width: none;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+}
+
+.memory-3d-slice img {
+  background: #111842;
+  animation: memoryImageReveal 650ms ease both;
+}
+
+.memory-3d-shine {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  background: linear-gradient(115deg, transparent 35%, rgba(255, 255, 255, 0.36) 48%, rgba(143, 246, 255, 0.22) 54%, transparent 66%);
+  background-size: 280% 100%;
+  background-position: var(--shine-position, 180%) 0;
+  mix-blend-mode: overlay;
+  animation: memoryCardShine 4s ease-in-out infinite;
+  pointer-events: none;
+}
+
+.memory-3d-caption {
+  position: absolute;
+  inset: auto 0 0;
+  padding: 32px 12px 12px;
+  overflow: hidden;
+  background: linear-gradient(transparent, rgba(8, 11, 26, 0.9));
+  color: #FFF5F0;
+  font-size: 12px;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.memory-3d-fallback {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 16px;
+  background: linear-gradient(145deg, #310D25, #10152D 70%, #080B1A);
+  text-align: center;
+}
+
+.memory-3d-fallback small {
+  color: #F5D58B;
+  font-size: 11px;
+  letter-spacing: 0.22em;
+}
+
+.memory-3d-fallback strong {
+  color: #FFF5F0;
+  font-family: var(--font-display);
+  font-size: clamp(17px, 2vw, 23px);
+  font-weight: 500;
+}
+
+.memory-3d-fallback span {
+  color: rgba(255, 245, 240, 0.65);
+  font-size: 12px;
+}
+
+.memory-3d-floor-glow {
+  position: absolute;
+  left: 50%;
+  bottom: 8%;
+  width: min(94vw, 980px);
+  height: 180px;
+  border: 1px solid rgba(245, 213, 139, 0.14);
+  border-radius: 50%;
+  background: radial-gradient(ellipse, rgba(255, 107, 157, 0.16), rgba(245, 213, 139, 0.06) 46%, transparent 74%);
+  box-shadow: 0 0 40px rgba(255, 107, 157, 0.09);
+  transform: translateX(-50%) rotateX(68deg);
+  pointer-events: none;
+}
+
+@keyframes memoryImageReveal {
+  from { opacity: 0.25; transform: scale(1.04); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+@keyframes memoryBorderSpin {
+  to { transform: rotate(1turn); }
+}
+
+@keyframes memoryCardShine {
+  0%, 62% { background-position: 180% 0; }
+  100% { background-position: -80% 0; }
+}
+
+@media (max-width: 640px) {
+  .memory-3d-stage {
+    height: clamp(250px, 77vw, 320px);
+    perspective: 850px;
+  }
+
+  .memory-3d-floor-glow {
+    bottom: 6%;
+    height: 140px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .memory-3d-face::before,
+  .memory-3d-shine,
+  .memory-3d-slice img {
+    animation: none !important;
+  }
+}
+
+/* Unique ambient card animations for the gallery */
+
 @keyframes galleryFloatA {
   0%, 100% {
     transform: translate3d(0, 0, 0);
@@ -1304,6 +1515,55 @@
 }
 
 /* Final celebration decoration field */
+.shape-fireworks {
+  position: absolute;
+  z-index: 11;
+  inset: 0;
+  pointer-events: auto;
+  overflow: hidden;
+  touch-action: none;
+}
+
+.shape-fireworks canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.hero-shape-fireworks {
+  z-index: 15;
+  height: 100%;
+  background: transparent;
+}
+
+.welcome-shape-fireworks {
+  z-index: 2;
+  height: 100%;
+  pointer-events: none;
+  background: transparent;
+}
+
+.welcome-shape-fireworks canvas {
+  pointer-events: none;
+}
+
+.eye-shape-fireworks {
+  z-index: 20;
+  height: 100%;
+  background: transparent;
+}
+
+.surprise-shape-fireworks {
+  z-index: 8;
+  height: 100%;
+  background: transparent;
+}
+
+.celebration-shape-fireworks {
+  z-index: 11;
+  height: 100%;
+}
+
 .celebration-section {
   isolation: isolate;
   background:
