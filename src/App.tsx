@@ -13,6 +13,7 @@ import { LoveLetterSection } from './sections/LoveLetterSection';
 import { HeartbeatSection } from './sections/HeartbeatSection';
 import { GiftSection } from './sections/GiftSection';
 import { CelebrationSection } from './sections/CelebrationSection';
+import { GalaxyAnimationSection } from './sections/GalaxyAnimationSection';
 
 function RomanticExperience() {
   const music = useBackgroundMusic(ASSET_PATHS.backgroundMusic);
@@ -82,10 +83,13 @@ function RomanticExperience() {
         {/* Section 08: Heartbeat Surprise */}
         <HeartbeatSection />
 
-        {/* Section 09: A Special Gift */}
+        {/* Section 09: 3D Galaxy Animation */}
+        <GalaxyAnimationSection />
+
+        {/* Section 10: A Special Gift */}
         <GiftSection />
 
-        {/* Screen 10: Forever — New Year 2027 Celebration */}
+        {/* Screen 11: Forever — New Year 2027 Celebration */}
         <CelebrationSection />
       </main>
 

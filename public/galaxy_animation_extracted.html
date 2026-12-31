@@ -1,0 +1,697 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>3D Cosmic Galaxy Animation</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#030208;color:#fff;font-family:Inter,system-ui,sans-serif}
+#galaxy-canvas{position:fixed;inset:0;width:100%;height:100%;display:block;cursor:grab;touch-action:none}
+#galaxy-canvas:active{cursor:grabbing}
+#galaxy-ui{position:fixed;inset:0;z-index:3;pointer-events:none}
+.hero{position:absolute;top:25px;left:50%;transform:translateX(-50%);width:92%;text-align:center;text-shadow:0 0 22px #ffb84d}
+.hero h1{margin:0;font-size:clamp(1.6rem,5vw,3rem);background:linear-gradient(#fff8e8,#ffd98a,#ff9b42);color:transparent;background-clip:text}
+.hero p{margin:7px 0;color:#f7dfc5;font-size:clamp(.8rem,2vw,1rem)}
+.controls{position:absolute;bottom:20px;left:50%;transform:translateX(-50%);display:flex;gap:8px;flex-wrap:wrap;justify-content:center;width:95%;pointer-events:auto}
+button{border:1px solid rgba(255,217,138,.4);background:rgba(14,10,24,.78);color:#ffebd0;border-radius:999px;padding:10px 15px;font:inherit;cursor:pointer;backdrop-filter:blur(8px)}
+button:hover{background:rgba(255,180,90,.2)}
+.hint{position:absolute;bottom:78px;left:0;width:100%;text-align:center;color:#ffe8c5aa;font-size:.78rem;pointer-events:none}
+#memory-modal{position:fixed;inset:0;z-index:5;background:rgba(0,0,0,.76);display:none;align-items:center;justify-content:center;padding:20px;backdrop-filter:blur(8px)}
+#memory-modal.show{display:flex}
+.modal-card{position:relative;width:min(420px,100%);max-height:calc(100svh - 36px);overflow:auto;padding:24px;border-radius:28px;text-align:center;background:radial-gradient(ellipse at 50% 0%,rgba(255,184,77,.18),transparent 48%),linear-gradient(150deg,#211327,#090711);border:1px solid #ffd98a88;box-shadow:0 24px 90px #000,0 0 42px #ff8bc233;animation:memoryCardIn .55s cubic-bezier(.2,.8,.2,1) both}
+.modal-card::before{content:"";position:absolute;inset:7px;border:1px solid #ffd98a35;border-radius:22px;pointer-events:none}
+#modal-icon{font-size:2.4rem;filter:drop-shadow(0 0 14px #ff8bc2)}
+#modal-title{color:#ffd98a;margin:8px 0 10px;font-size:1.45rem}
+#modal-body{line-height:1.7;color:#f7e8dc;margin:0 auto 16px;max-width:340px}
+.memory-photo-frame{position:relative;width:100%;height:min(52svh,310px);min-height:180px;margin:18px auto 14px;padding:7px;overflow:hidden;border:1px solid #ffd98a99;border-radius:20px;background:linear-gradient(135deg,#ffd98a66,#ff6b9d44,#ffd98a66);box-shadow:0 16px 42px #0009,0 0 28px #ff8bc233;animation:photoFrameGlow 3.5s ease-in-out infinite alternate}
+.memory-photo-frame img{display:block;width:100%;height:100%;object-fit:contain;border-radius:14px;background:#080711}
+.memory-photo-sheen{position:absolute;inset:-40% auto -40% -55%;width:30%;transform:skewX(-18deg);background:linear-gradient(90deg,transparent,#fff8,transparent);animation:photoSheen 4.5s ease-in-out infinite;pointer-events:none}
+.photo-controls{display:flex;align-items:center;justify-content:center;gap:14px;margin:6px 0 18px}
+.photo-controls button{width:42px;height:42px;padding:0;font-size:1.1rem}
+#photo-count{min-width:58px;color:#ffe8c5bb;font-size:.75rem;letter-spacing:.12em}
+#gallery-empty{display:none;margin:20px 0;color:#ffe8c5bb;font-size:.9rem;line-height:1.6}
+#close-modal{position:relative}
+@keyframes memoryCardIn{from{opacity:0;transform:translateY(22px) scale(.93) rotateX(7deg)}to{opacity:1;transform:translateY(0) scale(1) rotateX(0)}}
+@keyframes photoFrameGlow{from{box-shadow:0 16px 42px #0009,0 0 18px #ff8bc222}to{box-shadow:0 18px 48px #000b,0 0 34px #ff8bc255}}
+@keyframes photoSheen{0%,55%{left:-55%}85%,100%{left:130%}}
+@media(prefers-reduced-motion:reduce){.modal-card,.memory-photo-frame,.memory-photo-sheen{animation:none}}
+@media(max-width:520px){.controls{bottom:12px}.hint{bottom:72px}button{padding:9px 12px;font-size:.82rem}.modal-card{padding:20px}.memory-photo-frame{height:min(44svh,260px)}}
+</style>
+</head>
+<body>
+<canvas id="galaxy-canvas"></canvas>
+<div id="galaxy-ui">
+  <header class="hero"><h1>Happy New Year 2027</h1><p>Every moment with you is my greatest gift.</p></header>
+  <div class="hint">Drag to explore · Scroll or pinch to zoom · Tap a glowing memory ✨</div>
+  <nav class="controls">
+    <button id="rotate-btn">🌀 Auto-rotate: On</button>
+    <button id="firework-btn">🎆 Launch fireworks</button>
+  </nav>
+</div>
+<div id="memory-modal" role="dialog" aria-modal="true">
+  <div class="modal-card" aria-labelledby="modal-title" aria-describedby="modal-body">
+    <div id="modal-icon" aria-hidden="true">💖</div>
+    <h2 id="modal-title"></h2>
+    <p id="modal-body"></p>
+    <div class="memory-photo-frame" id="memory-photo-frame">
+      <img id="modal-photo" alt="" />
+      <span class="memory-photo-sheen" aria-hidden="true"></span>
+    </div>
+    <p id="gallery-empty">Add your photos to <strong>src/assets/gallery</strong> to see them here.</p>
+    <div class="photo-controls" id="photo-controls">
+      <button id="previous-photo" type="button" aria-label="Previous gallery photo">‹</button>
+      <span id="photo-count" aria-live="polite"></span>
+      <button id="next-photo" type="button" aria-label="Next gallery photo">›</button>
+    </div>
+    <button id="close-modal" type="button">Back to the galaxy →</button>
+  </div>
+</div>
+<script>
+
+const state = { phase: 'galaxy', autoRotate: true, soundOn: false };
+const galleryPhotos = (() => {
+  const value = new URLSearchParams(window.location.search).get('gallery');
+  if (!value) return [];
+  try {
+    const parsed = JSON.parse(value);
+    if (!Array.isArray(parsed)) throw new TypeError('Gallery data must be an array.');
+    return parsed.filter((photo) => photo && typeof photo.url === 'string');
+  } catch (error) {
+    console.error('Unable to load gallery photos for the galaxy memories.', error);
+    return [];
+  }
+})();
+const memories = [
+  { emoji: '💖', label: 'Love', title: 'The Day Our Little World Began', body: 'I still remember meeting your eyes on that road. That little moment began a whole new world in my heart.' },
+  { emoji: '🌙', label: 'Dreams', title: 'Our Little World', body: 'At that café table, I got lost in your eyes and forgot the world around us.' },
+  { emoji: '✨', label: 'Memories', title: 'Every Mile Was Worth It', body: 'I travelled so far for your birthday, and every mile was worth sharing that special day with you.' },
+  { emoji: '🥂', label: 'Forever', title: 'The Firsts I Still Treasure', body: 'Holding your hand for the first time is a feeling I will always keep close to my heart.' },
+  { emoji: '🌹', label: 'My Love', title: 'My Safest Place', body: 'That long hug felt like the safest place in the world. I wish I could relive it again and again.' },
+  { emoji: '🦋', label: 'Happiness', title: 'A Lifetime of Memories', body: 'From our first glance to all the days ahead, you are the one I want beside me.' }
+];
+const orbitPhrases = ['My World', 'Always Together', 'You Complete Me', 'Forever Yours'];
+let activePhotoIndex = 0;
+function showGalleryPhoto() {
+  const photo = galleryPhotos[activePhotoIndex];
+  const image = document.getElementById('modal-photo');
+  const photoFrame = document.getElementById('memory-photo-frame');
+  const controls = document.getElementById('photo-controls');
+  const emptyMessage = document.getElementById('gallery-empty');
+  const count = document.getElementById('photo-count');
+  if (!photo) {
+    photoFrame.style.display = 'none';
+    controls.style.display = 'none';
+    emptyMessage.style.display = 'block';
+    return;
+  }
+  photoFrame.style.display = 'block';
+  controls.style.display = 'flex';
+  emptyMessage.style.display = 'none';
+  image.src = photo.url;
+  image.alt = photo.caption || `A memory from our photo gallery, ${activePhotoIndex + 1}`;
+  count.textContent = `${String(activePhotoIndex + 1).padStart(2, '0')} / ${String(galleryPhotos.length).padStart(2, '0')}`;
+}
+function openMemoryModal(idx) {
+  const mem = memories[idx];
+  activePhotoIndex = galleryPhotos.length ? idx % galleryPhotos.length : 0;
+  document.getElementById('modal-icon').textContent = mem.emoji;
+  document.getElementById('modal-title').textContent = mem.title;
+  document.getElementById('modal-body').textContent = mem.body;
+  showGalleryPhoto();
+  document.getElementById('memory-modal').classList.add('show');
+}
+function playFireworkSound() {}
+
+      // ============================================================
+      // THREE.JS 3D COSMIC GALAXY, BLACK HOLE, HEART & ORBS
+      // ============================================================
+      const galaxyCanvas = document.getElementById('galaxy-canvas');
+      let scene, camera, renderer;
+      let heartPoints, diskPoints, starFieldPoints;
+      let orbitGroup, orbMeshes = [];
+      let fireworks = [];
+      let galaxyInitialized = false;
+
+      // Custom lightweight spherical orbit controls
+      const camCtrl = {
+        theta: 0.25,
+        phi: 1.12,
+        radius: 34,
+        targetTheta: 0.25,
+        targetPhi: 1.12,
+        targetRadius: 34,
+        dragging: false,
+        lastX: 0,
+        lastY: 0,
+        pinchDist: 0
+      };
+
+      function createGlowTexture(innerColor, midColor) {
+        const c = document.createElement('canvas');
+        c.width = 64;
+        c.height = 64;
+        const ctx = c.getContext('2d');
+        const grad = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
+        grad.addColorStop(0, innerColor || 'rgba(255,255,255,1)');
+        grad.addColorStop(0.28, midColor || 'rgba(255,215,130,0.8)');
+        grad.addColorStop(0.65, 'rgba(255,140,80,0.18)');
+        grad.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, 64, 64);
+        return new THREE.CanvasTexture(c);
+      }
+
+      function createTextSprite(text, color, fontSize) {
+        const c = document.createElement('canvas');
+        const ctx = c.getContext('2d');
+        const size = fontSize || 46;
+        ctx.font = '700 ' + size + 'px Inter, "Segoe UI", sans-serif';
+        const metrics = ctx.measureText(text);
+        const padX = 34;
+        c.width = Math.max(256, Math.ceil(metrics.width + padX * 2));
+        c.height = Math.ceil(size * 2.1);
+
+        ctx.font = '700 ' + size + 'px Inter, "Segoe UI", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.shadowColor = color || '#ffd98a';
+        ctx.shadowBlur = 18;
+        ctx.fillStyle = '#fff9ee';
+        ctx.fillText(text, c.width / 2, c.height / 2);
+
+        const tex = new THREE.CanvasTexture(c);
+        tex.minFilter = THREE.LinearFilter;
+        const mat = new THREE.SpriteMaterial({
+          map: tex,
+          transparent: true,
+          depthWrite: false,
+          opacity: 0.92
+        });
+        const sprite = new THREE.Sprite(mat);
+        const aspect = c.width / c.height;
+        sprite.scale.set(aspect * 2.1, 2.1, 1);
+        return sprite;
+      }
+
+      function createOrbSprite(emoji, label) {
+        const c = document.createElement('canvas');
+        c.width = 256;
+        c.height = 256;
+        const ctx = c.getContext('2d');
+
+        // Soft outer aura
+        const grad = ctx.createRadialGradient(128, 120, 14, 128, 120, 118);
+        grad.addColorStop(0, 'rgba(255, 232, 165, 0.92)');
+        grad.addColorStop(0.35, 'rgba(255, 160, 100, 0.45)');
+        grad.addColorStop(0.68, 'rgba(255, 92, 168, 0.16)');
+        grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, 256, 256);
+
+        // Glass ring
+        ctx.beginPath();
+        ctx.arc(128, 116, 62, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(24, 14, 34, 0.72)';
+        ctx.fill();
+        ctx.lineWidth = 4;
+        ctx.strokeStyle = 'rgba(255, 217, 138, 0.85)';
+        ctx.stroke();
+
+        // Emoji icon
+        ctx.font = '68px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(emoji, 128, 120);
+
+        // Small pill label below
+        ctx.font = '700 22px Inter, "Segoe UI", sans-serif';
+        ctx.fillStyle = '#fff5dc';
+        ctx.shadowColor = 'rgba(0,0,0,0.9)';
+        ctx.shadowBlur = 8;
+        ctx.fillText(label, 128, 214);
+
+        const tex = new THREE.CanvasTexture(c);
+        const mat = new THREE.SpriteMaterial({
+          map: tex,
+          transparent: true,
+          depthWrite: false
+        });
+        const sprite = new THREE.Sprite(mat);
+        sprite.scale.set(4.5, 4.5, 1);
+        return sprite;
+      }
+
+      function initGalaxy() {
+        if (galaxyInitialized) return;
+        galaxyInitialized = true;
+
+        scene = new THREE.Scene();
+        scene.fog = new THREE.FogExp2(0x030208, 0.0085);
+
+        camera = new THREE.PerspectiveCamera(54, window.innerWidth / window.innerHeight, 0.5, 400);
+        renderer = new THREE.WebGLRenderer({ canvas: galaxyCanvas, antialias: true, alpha: true });
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        renderer.setSize(window.innerWidth, window.innerHeight);
+
+        const glowTex = createGlowTexture('rgba(255,255,255,1)', 'rgba(255,212,120,0.85)');
+        const pinkTex = createGlowTexture('rgba(255,240,248,1)', 'rgba(255,86,166,0.9)');
+
+        // 1. Background Deep Starfield
+        const starCount = 2600;
+        const starPos = new Float32Array(starCount * 3);
+        const starColors = new Float32Array(starCount * 3);
+        for (let i = 0; i < starCount; i++) {
+          const r = 65 + Math.random() * 140;
+          const th = Math.random() * Math.PI * 2;
+          const ph = Math.acos(2 * Math.random() - 1);
+          starPos[i * 3] = r * Math.sin(ph) * Math.cos(th);
+          starPos[i * 3 + 1] = r * Math.cos(ph);
+          starPos[i * 3 + 2] = r * Math.sin(ph) * Math.sin(th);
+
+          const c = new THREE.Color();
+          c.setHSL(0.08 + Math.random() * 0.14, 0.35, 0.78 + Math.random() * 0.22);
+          starColors[i * 3] = c.r;
+          starColors[i * 3 + 1] = c.g;
+          starColors[i * 3 + 2] = c.b;
+        }
+        const starGeo = new THREE.BufferGeometry();
+        starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
+        starGeo.setAttribute('color', new THREE.BufferAttribute(starColors, 3));
+        starFieldPoints = new THREE.Points(starGeo, new THREE.PointsMaterial({
+          size: 0.75,
+          map: glowTex,
+          vertexColors: true,
+          transparent: true,
+          depthWrite: false,
+          blending: THREE.AdditiveBlending
+        }));
+        scene.add(starFieldPoints);
+
+        // 2. Central Black Hole Sphere & Photon Ring
+        const holeGeo = new THREE.SphereGeometry(2.35, 48, 48);
+        const holeMat = new THREE.MeshBasicMaterial({ color: 0x000000 });
+        const blackHole = new THREE.Mesh(holeGeo, holeMat);
+        scene.add(blackHole);
+
+        // Golden photon halo sprite
+        const haloMat = new THREE.SpriteMaterial({
+          map: createGlowTexture('rgba(255, 240, 185, 0.95)', 'rgba(255, 165, 55, 0.55)'),
+          transparent: true,
+          depthWrite: false,
+          blending: THREE.AdditiveBlending
+        });
+        const halo = new THREE.Sprite(haloMat);
+        halo.scale.set(9.8, 9.8, 1);
+        scene.add(halo);
+
+        // 3. Swirling Golden Spiral Galaxy Accretion Disk
+        const diskCount = 8500;
+        const diskPos = new Float32Array(diskCount * 3);
+        const diskCol = new Float32Array(diskCount * 3);
+        const colorCore = new THREE.Color(0xfff1c4);
+        const colorGold = new THREE.Color(0xffb84d);
+        const colorRose = new THREE.Color(0xff5ca8);
+        const colorDeep = new THREE.Color(0x7c3b1e);
+
+        for (let i = 0; i < diskCount; i++) {
+          const t = Math.pow(Math.random(), 0.72);
+          const radius = 2.8 + t * 28;
+          const branches = 4;
+          const branchAngle = ((i % branches) / branches) * Math.PI * 2;
+          const spin = radius * 0.22;
+          const randAngle = (Math.random() - 0.5) * (0.45 + t * 0.9);
+          const angle = branchAngle + spin + randAngle;
+
+          const x = Math.cos(angle) * radius;
+          const z = Math.sin(angle) * radius;
+          const ySpread = (Math.random() - 0.5) * (0.5 + (1 - t) * 1.4 + Math.random() * 0.6);
+
+          diskPos[i * 3] = x;
+          diskPos[i * 3 + 1] = ySpread * (radius < 6 ? 1.4 : 0.75);
+          diskPos[i * 3 + 2] = z;
+
+          const col = new THREE.Color();
+          if (radius < 6.5) {
+            col.copy(colorCore).lerp(colorGold, (radius - 2.8) / 3.7);
+          } else if (Math.random() < 0.14) {
+            col.copy(colorRose);
+          } else {
+            col.copy(colorGold).lerp(colorDeep, t * 0.85);
+          }
+          diskCol[i * 3] = col.r;
+          diskCol[i * 3 + 1] = col.g;
+          diskCol[i * 3 + 2] = col.b;
+        }
+        const diskGeo = new THREE.BufferGeometry();
+        diskGeo.setAttribute('position', new THREE.BufferAttribute(diskPos, 3));
+        diskGeo.setAttribute('color', new THREE.BufferAttribute(diskCol, 3));
+        diskPoints = new THREE.Points(diskGeo, new THREE.PointsMaterial({
+          size: 0.42,
+          map: glowTex,
+          vertexColors: true,
+          transparent: true,
+          opacity: 0.92,
+          depthWrite: false,
+          blending: THREE.AdditiveBlending
+        }));
+        scene.add(diskPoints);
+
+        // 4. Giant Glowing Pink Particle Heart floating above the Black Hole
+        const heartCount = 2600;
+        const heartPos = new Float32Array(heartCount * 3);
+        const heartCol = new Float32Array(heartCount * 3);
+        const cPink1 = new THREE.Color(0xff2e88);
+        const cPink2 = new THREE.Color(0xffa6d8);
+        const cWhite = new THREE.Color(0xfff0f8);
+
+        for (let i = 0; i < heartCount; i++) {
+          const u = Math.random() * Math.PI * 2;
+          const x0 = 16 * Math.pow(Math.sin(u), 3);
+          const y0 = 13 * Math.cos(u) - 5 * Math.cos(2 * u) - 2 * Math.cos(3 * u) - Math.cos(4 * u);
+          const spread = 0.78 + Math.random() * 0.28;
+          const thickness = (Math.random() - 0.5) * 1.45;
+          const scale = 0.34 * spread;
+
+          heartPos[i * 3] = x0 * scale;
+          heartPos[i * 3 + 1] = y0 * scale + 7.2;
+          heartPos[i * 3 + 2] = thickness;
+
+          const col = new THREE.Color();
+          const mix = Math.random();
+          if (mix > 0.75) col.copy(cWhite);
+          else col.copy(cPink1).lerp(cPink2, Math.random());
+          heartCol[i * 3] = col.r;
+          heartCol[i * 3 + 1] = col.g;
+          heartCol[i * 3 + 2] = col.b;
+        }
+        const heartGeo = new THREE.BufferGeometry();
+        heartGeo.setAttribute('position', new THREE.BufferAttribute(heartPos, 3));
+        heartGeo.setAttribute('color', new THREE.BufferAttribute(heartCol, 3));
+        heartPoints = new THREE.Points(heartGeo, new THREE.PointsMaterial({
+          size: 0.46,
+          map: pinkTex,
+          vertexColors: true,
+          transparent: true,
+          opacity: 0.96,
+          depthWrite: false,
+          blending: THREE.AdditiveBlending
+        }));
+        scene.add(heartPoints);
+
+        // 5. Orbiting Romantic Text Phrases & Interactive Memory Orbs
+        orbitGroup = new THREE.Group();
+        scene.add(orbitGroup);
+
+        orbitPhrases.forEach(function (phrase, idx) {
+          const ring = idx % 2 === 0 ? 15.5 : 22.0;
+          const angle = (idx / orbitPhrases.length) * Math.PI * 2;
+          const color = idx % 3 === 0 ? '#ff8bc2' : '#ffd98a';
+          const sp = createTextSprite(phrase, color, 34);
+          sp.position.set(
+            Math.cos(angle) * ring,
+            (Math.sin(idx * 1.7) * 1.4) + 1.1,
+            Math.sin(angle) * ring
+          );
+          orbitGroup.add(sp);
+        });
+
+        memories.forEach(function (mem, idx) {
+          const angle = (idx / memories.length) * Math.PI * 2 + 0.35;
+          const radius = idx % 2 === 0 ? 12.2 : 18.8;
+          const orb = createOrbSprite(mem.emoji, mem.label);
+          orb.position.set(
+            Math.cos(angle) * radius,
+            2.6 + (idx % 2 === 0 ? 1.8 : -0.4),
+            Math.sin(angle) * radius
+          );
+          orb.userData = { memoryIndex: idx, baseY: orb.position.y, phase: idx * 1.1 };
+          orbitGroup.add(orb);
+          orbMeshes.push(orb);
+        });
+
+        // Initial firework burst
+        spawnFirework();
+        setTimeout(spawnFirework, 600);
+
+        // Interactions
+        attachGalaxyEvents();
+        animateGalaxy();
+      }
+
+      // ============================================================
+      // 3D FIREWORKS SYSTEM
+      // ============================================================
+      const fwTex = createGlowTexture('rgba(255,255,255,1)', 'rgba(255,200,120,0.85)');
+
+      function spawnFirework(customPos) {
+        if (!scene) return;
+        const count = 90;
+        const pos = new Float32Array(count * 3);
+        const vel = [];
+        const cols = new Float32Array(count * 3);
+
+        const origin = customPos || new THREE.Vector3(
+          (Math.random() - 0.5) * 44,
+          10 + Math.random() * 14,
+          -18 - Math.random() * 20
+        );
+
+        const palettes = [
+          [0xffe29a, 0xff9f43],
+          [0xff66b2, 0xffd1e8],
+          [0xfff3d1, 0xff7b54],
+          [0x7de2ff, 0xffc6f0]
+        ];
+        const pal = palettes[Math.floor(Math.random() * palettes.length)];
+        const c1 = new THREE.Color(pal[0]);
+        const c2 = new THREE.Color(pal[1]);
+
+        for (let i = 0; i < count; i++) {
+          pos[i * 3] = origin.x;
+          pos[i * 3 + 1] = origin.y;
+          pos[i * 3 + 2] = origin.z;
+
+          const speed = 0.14 + Math.random() * 0.24;
+          const th = Math.random() * Math.PI * 2;
+          const ph = Math.acos(2 * Math.random() - 1);
+          vel.push(new THREE.Vector3(
+            Math.sin(ph) * Math.cos(th) * speed,
+            Math.cos(ph) * speed,
+            Math.sin(ph) * Math.sin(th) * speed
+          ));
+
+          const c = new THREE.Color().copy(c1).lerp(c2, Math.random());
+          cols[i * 3] = c.r;
+          cols[i * 3 + 1] = c.g;
+          cols[i * 3 + 2] = c.b;
+        }
+
+        const geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+        geo.setAttribute('color', new THREE.BufferAttribute(cols, 3));
+        const mat = new THREE.PointsMaterial({
+          size: 0.72,
+          map: fwTex,
+          vertexColors: true,
+          transparent: true,
+          opacity: 1,
+          depthWrite: false,
+          blending: THREE.AdditiveBlending
+        });
+        const points = new THREE.Points(geo, mat);
+        scene.add(points);
+        fireworks.push({ points: points, vel: vel, life: 1.0 });
+        // Sound is intentionally omitted in this standalone animation.
+      }
+
+      // Periodic ambient fireworks
+      setInterval(function () {
+        if (document.visibilityState === 'visible') spawnFirework();
+      }, 3200);
+
+      // ============================================================
+      // ORBIT, ZOOM & RAYCASTER CLICK EVENTS
+      // ============================================================
+      const raycaster = new THREE.Raycaster();
+      const pointer = new THREE.Vector2();
+      let pointerDownPos = { x: 0, y: 0 };
+
+      function attachGalaxyEvents() {
+        galaxyCanvas.addEventListener('pointerdown', function (e) {
+          camCtrl.dragging = true;
+          camCtrl.lastX = e.clientX;
+          camCtrl.lastY = e.clientY;
+          pointerDownPos.x = e.clientX;
+          pointerDownPos.y = e.clientY;
+        });
+
+        window.addEventListener('pointermove', function (e) {
+          if (!camCtrl.dragging) return;
+          const dx = e.clientX - camCtrl.lastX;
+          const dy = e.clientY - camCtrl.lastY;
+          camCtrl.lastX = e.clientX;
+          camCtrl.lastY = e.clientY;
+          camCtrl.targetTheta -= dx * 0.0065;
+          camCtrl.targetPhi = Math.max(0.35, Math.min(1.48, camCtrl.targetPhi - dy * 0.0055));
+        });
+
+        window.addEventListener('pointerup', function (e) {
+          if (!camCtrl.dragging) return;
+          camCtrl.dragging = false;
+          const dist = Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y);
+          if (dist < 6 && state.phase === 'galaxy') {
+            checkOrbClick(e.clientX, e.clientY);
+          }
+        });
+
+        galaxyCanvas.addEventListener('wheel', function (e) {
+          e.preventDefault();
+          camCtrl.targetRadius = Math.max(14, Math.min(58, camCtrl.targetRadius + e.deltaY * 0.025));
+        }, { passive: false });
+
+        // Touch pinch zoom
+        galaxyCanvas.addEventListener('touchstart', function (e) {
+          if (e.touches.length === 2) {
+            camCtrl.pinchDist = Math.hypot(
+              e.touches[0].clientX - e.touches[1].clientX,
+              e.touches[0].clientY - e.touches[1].clientY
+            );
+          }
+        }, { passive: true });
+
+        galaxyCanvas.addEventListener('touchmove', function (e) {
+          if (e.touches.length === 2) {
+            const d = Math.hypot(
+              e.touches[0].clientX - e.touches[1].clientX,
+              e.touches[0].clientY - e.touches[1].clientY
+            );
+            const delta = camCtrl.pinchDist - d;
+            camCtrl.pinchDist = d;
+            camCtrl.targetRadius = Math.max(14, Math.min(58, camCtrl.targetRadius + delta * 0.06));
+          }
+        }, { passive: true });
+      }
+
+      function checkOrbClick(clientX, clientY) {
+        const rect = galaxyCanvas.getBoundingClientRect();
+        pointer.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+        pointer.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+        raycaster.setFromCamera(pointer, camera);
+        const hits = raycaster.intersectObjects(orbMeshes);
+        if (hits.length > 0) {
+          const idx = hits[0].object.userData.memoryIndex;
+          openMemoryModal(idx);
+        }
+      }
+
+      // ============================================================
+      // MAIN THREE.JS ANIMATION LOOP
+      // ============================================================
+      const clock = new THREE.Clock();
+      function animateGalaxy() {
+        requestAnimationFrame(animateGalaxy);
+        if (!renderer || !scene || !camera) return;
+
+        const t = clock.getElapsedTime();
+
+        if (state.autoRotate && !camCtrl.dragging) {
+          camCtrl.targetTheta += 0.0022;
+        }
+
+        // Smooth camera damping
+        camCtrl.theta += (camCtrl.targetTheta - camCtrl.theta) * 0.08;
+        camCtrl.phi += (camCtrl.targetPhi - camCtrl.phi) * 0.08;
+        camCtrl.radius += (camCtrl.targetRadius - camCtrl.radius) * 0.08;
+
+        camera.position.x = camCtrl.radius * Math.sin(camCtrl.phi) * Math.sin(camCtrl.theta);
+        camera.position.y = camCtrl.radius * Math.cos(camCtrl.phi) + 1.8;
+        camera.position.z = camCtrl.radius * Math.sin(camCtrl.phi) * Math.cos(camCtrl.theta);
+        camera.lookAt(0, 2.2, 0);
+
+        // Rotate galaxy disk & orbit ring
+        if (diskPoints) diskPoints.rotation.y = t * 0.085;
+        if (orbitGroup) orbitGroup.rotation.y = -t * 0.055;
+        if (starFieldPoints) starFieldPoints.rotation.y = t * 0.008;
+
+        // Beat & float the pink heart
+        if (heartPoints) {
+          const beat = 1 + Math.pow(Math.sin(t * 2.2), 6) * 0.09;
+          heartPoints.scale.set(beat, beat, beat);
+          heartPoints.rotation.y = Math.sin(t * 0.55) * 0.32;
+          heartPoints.position.y = Math.sin(t * 1.1) * 0.38;
+        }
+
+        // Float interactive orbs
+        for (let i = 0; i < orbMeshes.length; i++) {
+          const orb = orbMeshes[i];
+          orb.position.y = orb.userData.baseY + Math.sin(t * 1.6 + orb.userData.phase) * 0.55;
+        }
+
+        // Update fireworks
+        for (let i = fireworks.length - 1; i >= 0; i--) {
+          const fw = fireworks[i];
+          fw.life -= 0.014;
+          if (fw.life <= 0) {
+            scene.remove(fw.points);
+            fw.points.geometry.dispose();
+            fw.points.material.dispose();
+            fireworks.splice(i, 1);
+            continue;
+          }
+          const attr = fw.points.geometry.getAttribute('position');
+          for (let j = 0; j < fw.vel.length; j++) {
+            const v = fw.vel[j];
+            v.y -= 0.0028; // gravity
+            attr.setXYZ(
+              j,
+              attr.getX(j) + v.x,
+              attr.getY(j) + v.y,
+              attr.getZ(j) + v.z
+            );
+          }
+          attr.needsUpdate = true;
+          fw.points.material.opacity = fw.life;
+        }
+
+        renderer.render(scene, camera);
+      }
+
+      // ============================================================
+      // HERO TEXT CYCLE
+      // ============================================================
+      const heroMain = document.getElementById('hero-main');
+
+document.getElementById('rotate-btn').addEventListener('click', function(){
+  state.autoRotate = !state.autoRotate;
+  this.textContent = state.autoRotate ? '🌀 Auto-rotate: On' : '🌀 Auto-rotate: Off';
+});
+document.getElementById('firework-btn').addEventListener('click', function(){ spawnFirework(); });
+document.getElementById('previous-photo').addEventListener('click', function(){
+  activePhotoIndex = (activePhotoIndex - 1 + galleryPhotos.length) % galleryPhotos.length;
+  showGalleryPhoto();
+});
+document.getElementById('next-photo').addEventListener('click', function(){
+  activePhotoIndex = (activePhotoIndex + 1) % galleryPhotos.length;
+  showGalleryPhoto();
+});
+document.getElementById('close-modal').addEventListener('click', function(){
+  document.getElementById('memory-modal').classList.remove('show');
+});
+document.getElementById('memory-modal').addEventListener('click', function(e){
+  if(e.target === this) this.classList.remove('show');
+});
+window.addEventListener('keydown', function(e){
+  if(e.key === 'Escape') document.getElementById('memory-modal').classList.remove('show');
+});
+window.addEventListener('resize', function(){
+  if(camera && renderer){
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+  }
+});
+initGalaxy();
+</script>
+</body>
+</html>
