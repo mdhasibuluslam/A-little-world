@@ -42,9 +42,10 @@ export function useBackgroundMusic(audioSrc: string | null): MusicControllerStat
     }
 
     const isBlob = audioSrc.startsWith('blob:');
+    const extension = audioSrc.split(/[?#]/, 1)[0].split('.').pop()?.toLowerCase();
     const sound = new Howl({
       src: [audioSrc],
-      format: isBlob ? ['mp3', 'wav', 'ogg', 'm4a', 'webm'] : ['mp3'],
+      format: isBlob ? ['mp3', 'wav', 'ogg', 'm4a', 'webm'] : [extension || 'mp3'],
       loop: true,
       volume: 0,
       html5: true,
